@@ -28,6 +28,7 @@ The single `tests/collision.cjs` script loads `game.js` into a Node `vm` context
 | Ice and automatic running | Gradual acceleration, short coasting, reversal, regular movement elsewhere, automatic running, leftward override | R06, R26 |
 | Late endings | Five distinct ending names, cave T crossbar/stem, normal jumps up recovery footholds and left onto solid elevated geometry without boosts | R16, R21–R23 |
 | Spikes | Multiple animation phases, synchronized outer tips, opposing center, safe space above tips, actual hits at the same location when extended, frozen hazard clock during pause | R24–R25 |
+| Cloud dragon | Final-world placement, arena bounds, health HUD, timed fire, shield and life loss, normal-jump combat, respawn, and victory gating | R03, R13, R16, R27 |
 | Touch handlers | Scoped prevention of native gestures, non-passive listeners, multiple fingers on a button, cancellation/lost capture, held movement while jumping repeatedly | R09 |
 | Drawing smoke check | Calls drawing paths for every world and the life-loss sequence using a no-op canvas | R01, R03, R12, R18, R25 |
 
@@ -62,6 +63,7 @@ Run the scenarios relevant to the change. For a broad release or major geometry/
 | B12 — Cave and underworld | World 8 visibly uses facing L ledges and a central broad T. World 9 reads as an enclosed, dark lava cavern with ceiling/stalactites, glow, embers, lavafalls, and foreground lava pools. Background art must not look like invisible collision or obscure safe landings. |
 | B13 — Complete campaign | Finish all ten levels through normal play. Lives and powers carry across transitions; the victory screen occurs only after world 10. Replay resets lives, score, powers, and level. Review the world overview and final UI at narrow widths. |
 | B14 — Static delivery | Open the game directly and under a static host/repository subpath. Relative CSS/JS loads, browser console has no uncaught errors, and the game works with font loading unavailable. Follow the README hosting route when deployment is actually requested. |
+| B15 — Cloud dragon | Enter the arena after Wolkenkrone. Check that the HUD appears, moving left cannot cross the gate, and the dragon signals each shot. Dodge fire and land three head stomps without a boost. Check that health updates, the flag opens, and a life loss mid-fight preserves damage and respawns inside the arena. |
 
 ## Regression history and why these checks exist
 

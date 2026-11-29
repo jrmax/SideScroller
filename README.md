@@ -39,6 +39,7 @@ Enable **“Automatisch laufen”** below the game to run right automatically. Y
 - **Ten distinct worlds:** sunny meadows, mushroom forests, floating islands, desert ruins, snowy landscapes, crystal caves, and more.
 - **A gentle beginning:** the first world has no solid obstacle blocks. Later worlds add more obstacles, stacks, and elevated jumping routes.
 - **Themed obstacles:** mushrooms, sandstone blocks, ice, coral, crystals, glowing volcanic rock, and cloud structures.
+- **Cloud dragon finale:** jump on the dragon’s head three times, dodge its fireballs, and watch its health bar. The arena closes behind you and the finish flag opens after the fight.
 - **Moving platforms and animated spikes:** the outer spikes move together while the middle spike moves in the opposite direction. Their collision shapes follow the animation.
 - **A little ice physics:** Frostfunkeln adds gentle acceleration, braking, and sliding.
 - **Distinct late-game finales:** ice ridges, coral arches, an L–T–L cave puzzle, basalt steps, and a cloud crown.
@@ -50,7 +51,7 @@ Enable **“Automatisch laufen”** below the game to run right automatically. Y
 
 | Symbol | Power-up | Effect |
 | --- | --- | --- |
-| ◆ | Shield | Absorbs one enemy or spike hit. It does not protect against falls or lava. |
+| ◆ | Shield | Absorbs one enemy, fireball, or spike hit. It does not protect against falls or lava. |
 | ↑ | Jump boost | Jump higher for 15 seconds of active play. |
 | ♥ | Extra life | Adds one life, even when you already have five or more. |
 
@@ -69,7 +70,7 @@ You start each new game with **five lives**. Collect stars along the way and jum
 | 07 | Korallenküste | A seaside world with coral obstacles |
 | 08 | Kristallhöhle | Glowing crystals and an L–T–L platform puzzle |
 | 09 | Glut-Unterwelt | A dark cavern with lava, embers, and volcanic rock |
-| 10 | Himmelsreich | Rainbows, clouds, and a final climb through the sky |
+| 10 | Himmelsreich | Rainbows, clouds, and a final climb to the cloud dragon |
 
 ## Publish with GitHub Pages
 

@@ -102,6 +102,8 @@ function makeLevel(n){
   for(const p of route.surfaces)stars.push({x:p.x+p.w/2,y:p.y-25,taken:false});
   length+=1100;
  }
+ const dragon=skyWorld?makeDragon(length-520):null;
+ if(dragon)length+=400;
  for(const o of obstacles)stars.push({x:o.x+o.w/2,y:o.y-26,taken:false});
  for(let x=180;x<length-130;x+=230){if(!holes.some(h=>x>h.x-20&&x<h.x+h.w+20))stars.push({x,y:390,taken:false});}
  for(const s of stars){const o=obstacles.find(o=>s.x>o.x-12&&s.x<o.x+o.w+12);if(o)s.y=Math.min(s.y,o.y-26);}
@@ -110,10 +112,26 @@ function makeLevel(n){
   while(holes.some(h=>x>h.x-35&&x<h.x+h.w+35)||spikes.some(s=>x>s.x-45&&x<s.x+s.w+45)||obstacles.some(o=>x>o.x-35&&x<o.x+o.w+35))x+=50;
   return {type,x,y:G-25,taken:false};
  });
- return {length,holes,platforms,enemies,stars,spikes,obstacles,jumpRoutes,powerups,flag:length-110};
+ return {length,holes,platforms,enemies,stars,spikes,obstacles,jumpRoutes,powerups,dragon,flag:length-110};
 }
-function spawn(){player={x:checkpoint,y:330,w:30,h:42,vx:0,vy:0,grounded:false,face:1};camera=Math.max(0,checkpoint-230);invulnerable=1.7;coyote=0;jumpBuffer=0;}
-function loadLevel(){deathAnimation=null;world=makeLevel(level);checkpoint=60;spawn();updateHud();}
+function makeDragon(gate){
+ return {gate,x:gate+440,y:G-72,w:84,h:72,min:gate+360,max:gate+550,
+  patrol:1,face:-1,health:3,maxHealth:3,active:false,shotTimer:2.2,hitTimer:0,fireballs:[]};
+}
+function updateDragonHud(){
+ const dragon=world.dragon;
+ $('#dragon-hud').hidden=!dragon?.active;
+ if(!dragon?.active)return;
+ const bar=$('#dragon-health');
+ bar.max=dragon.maxHealth;
+ bar.value=dragon.health;
+ $('#dragon-health-count').textContent=dragon.health+' / '+dragon.maxHealth;
+}
+function spawn(){
+ const dragon=world.dragon;
+ if(dragon?.active){dragon.fireballs.length=0;dragon.shotTimer=2.2;}
+ player={x:checkpoint,y:330,w:30,h:42,vx:0,vy:0,grounded:false,face:1};camera=dragon?.active?world.length-W:Math.max(0,checkpoint-230);invulnerable=1.7;coyote=0;jumpBuffer=0;}
+function loadLevel(){deathAnimation=null;world=makeLevel(level);checkpoint=60;spawn();updateHud();updateDragonHud();}
 function updateHud(){ $('#level-number').textContent=String(level+1).padStart(2,'0');$('#world-label').textContent=`WELT ${level+1} VON ${themes.length}`;$('#level-name').textContent=themes[level].name;$('#lives').textContent=lives>5?'♥ × '+lives:'♥ '.repeat(lives)+'♡ '.repeat(Math.max(0,5-lives));$('#lives').setAttribute('aria-label',`${lives} Leben`);$('#score').textContent=score;$('#worlds').innerHTML=themes.map((t,i)=>`<div class="world ${i===level?'active':i<level?'done':''}"><span class="world-icon">${i<level?'✓':t.icon}</span><div><small>WELT ${String(i+1).padStart(2,'0')}</small><strong>${t.name}</strong></div></div>`).join('');}
 function overlay(label,title,text,button,hint=''){ $('#overlay-label').textContent=label;$('#overlay-title').textContent=title;$('#overlay-text').textContent=text;$('#start').textContent=button;$('#overlay-hint').textContent=hint;$('#overlay').classList.remove('hidden');}
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('show');toastTimer=2;}
@@ -213,9 +231,77 @@ function touchesSpikes(p,s){
 }
 function collectPowerup(p){
  p.taken=true;tone(990,.2);
- if(p.type==='shield'){shield=true;toast('◆ Schutzschild! Fängt einen Gegner- oder Stacheltreffer ab.');}
+ if(p.type==='shield'){shield=true;toast('◆ Schutzschild! Fängt einen Treffer ab.');}
  if(p.type==='jump'){jumpBoost=15;toast('↑ Sprungboost! 15 Sekunden höher springen.');}
  if(p.type==='life'){lives++;toast('♥ Ein zusätzliches Leben!');updateHud();}
+}
+function landsOnEnemy(box,oldY,hitbox){
+ return player.vy>0&&oldY+player.h<=box.y+4&&player.y+player.h>=box.y&&
+  hitbox.x<box.x+box.w&&hitbox.x+hitbox.w>box.x;
+}
+function updateDragon(dragon,dt,oldY){
+ if(!dragon.active&&player.x>=dragon.gate){
+  dragon.active=true;
+  checkpoint=dragon.gate+24;
+  updateDragonHud();
+  toast('Spring dem Wolkendrachen auf den Kopf!');
+ }
+ if(!dragon.active)return false;
+
+ dragon.hitTimer=Math.max(0,dragon.hitTimer-dt);
+ dragon.shotTimer-=dt;
+ // Stop and aim before firing, so players can see which way the shot will go.
+ if(dragon.shotTimer>.7){
+  dragon.x+=dragon.patrol*58*dt;
+  if(dragon.x<=dragon.min||dragon.x>=dragon.max){
+   dragon.x=Math.max(dragon.min,Math.min(dragon.max,dragon.x));
+   dragon.patrol*=-1;
+  }
+  dragon.face=player.x+player.w/2<dragon.x+dragon.w/2?-1:1;
+ }
+ if(dragon.shotTimer<=0){
+  dragon.fireballs.push({x:dragon.x+dragon.w/2+dragon.face*49,y:dragon.y+39,vx:dragon.face*255,r:12});
+  dragon.shotTimer=2.6;
+  tone(200,.15);
+ }
+
+ const hitbox=playerHitbox();
+ const head={x:dragon.x+(dragon.face<0?4:dragon.w-48),y:dragon.y+4,w:44,h:40};
+ const stomp=landsOnEnemy(head,oldY,hitbox);
+ if(stomp){
+  player.y=head.y-player.h;
+  player.vy=-625;
+  player.grounded=false;
+  if(dragon.hitTimer===0){
+   dragon.health--;
+   dragon.hitTimer=.65;
+   tone(380);
+   if(dragon.health===0){
+    dragon.active=false;
+    dragon.fireballs.length=0;
+    toast('✦ Der Weg zur Zielflagge ist frei!');
+   }
+   updateDragonHud();
+  }
+ }else if(invulnerable<=0&&(overlaps(hitbox,head)||
+  overlaps(hitbox,{x:dragon.x+8,y:dragon.y+35,w:dragon.w-16,h:dragon.h-35}))){
+  loseLife();
+  return true;
+ }
+
+ for(const fireball of dragon.fireballs)fireball.x+=fireball.vx*dt;
+ dragon.fireballs=dragon.fireballs.filter(f=>f.x>=dragon.gate&&f.x<=world.length);
+ const body=playerHitbox();
+ const impact=dragon.fireballs.findIndex(f=>{
+  const dx=f.x-Math.max(body.x,Math.min(f.x,body.x+body.w));
+  const dy=f.y-Math.max(body.y,Math.min(f.y,body.y+body.h));
+  return dx*dx+dy*dy<f.r*f.r;
+ });
+ if(impact>=0){
+  dragon.fireballs.splice(impact,1);
+  if(invulnerable<=0){loseLife();return true;}
+ }
+ return false;
 }
 function update(dt){
  time+=dt;
@@ -235,8 +321,11 @@ function update(dt){
   player.vx+=Math.max(-change,Math.min(change,target-player.vx));
  }else player.vx=direction*245;
  if(direction)player.face=direction;
+ const dragon=world.dragon;
+ const left=dragon?.active?dragon.gate:0;
+ const right=dragon?.active?world.flag:world.length;
  if(jumpBuffer>0&&coyote>0){player.vy=jumpBoost>0?-770:-625;player.grounded=false;coyote=0;jumpBuffer=0;tone(440,.12);}
- const oldY=player.y;player.vy+=1650*dt;player.x=Math.max(0,Math.min(world.length-player.w,player.x+player.vx*dt));
+ const oldY=player.y;player.vy+=1650*dt;player.x=Math.max(left,Math.min(right-player.w,player.x+player.vx*dt));
  for(const o of world.obstacles.flatMap(obstacleParts))if(overlaps(player,o)){
   if(player.vx>0)player.x=o.x-player.w;
   else if(player.vx<0)player.x=o.x+o.w;
@@ -259,15 +348,16 @@ function update(dt){
   if(e.x<e.min||e.x>e.max){e.x=Math.max(e.min,Math.min(e.max,e.x));e.dir*=-1;}
   const hitbox=playerHitbox();
   const enemyBox={x:e.x+3,y:e.y+2,w:e.w-6,h:e.h-2};
-  const stomp=player.vy>0&&oldY+player.h<=enemyBox.y+4&&player.y+player.h>=enemyBox.y&&hitbox.x<enemyBox.x+enemyBox.w&&hitbox.x+hitbox.w>enemyBox.x;
+  const stomp=landsOnEnemy(enemyBox,oldY,hitbox);
   if(stomp){e.alive=false;player.y=enemyBox.y-player.h;player.vy=-410;player.grounded=false;score+=3;tone(280);updateHud();}
   else if(overlaps(hitbox,enemyBox)&&invulnerable<=0){loseLife();return;}
  }
  for(const s of world.spikes)if(touchesSpikes(playerHitbox(),s)&&invulnerable<=0){loseLife();return;}
+ if(dragon?.health&&updateDragon(dragon,dt,oldY))return;
  for(const s of world.stars)if(!s.taken&&Math.hypot(player.x+15-s.x,player.y+21-s.y)<31){s.taken=true;score++;tone(880,.09);updateHud();}
  if(player.x>1750&&checkpoint<1700&&player.grounded&&!overHole&&!world.obstacles.some(o=>player.x+player.w>o.x-40&&player.x<o.x+o.w+40)&&!world.spikes.some(s=>Math.abs(s.x-player.x)<100)){checkpoint=player.x;toast('✦ Checkpoint erreicht!');}
- camera=Math.max(0,Math.min(world.length-W,player.x-270));
- if(player.x>=world.flag){tone(1046,.3);if(level===themes.length-1){mode='won';overlay('DU HAST ES GESCHAFFT!','Zehn Welten. Ein echter Held!',`Fantastisch! Du hast ${score} Sterne gesammelt und noch ${lives} Leben übrig.`,'Noch einmal spielen ↻');}else{mode='leveldone';overlay('WELT GESCHAFFT!',`Hallo, ${themes[level+1].name}!`,`Großartig! ${score} Sterne sind schon in deiner Tasche. Das nächste Abenteuer wartet.`,'Nächste Welt · Enter ➜',`${lives} Leben reisen mit dir weiter · Mit Enter bestätigen`);}}
+ camera=dragon?.active?world.length-W:Math.max(0,Math.min(world.length-W,player.x-270));
+ if(player.x>=world.flag&&!dragon?.health){tone(1046,.3);if(level===themes.length-1){mode='won';overlay('DU HAST ES GESCHAFFT!','Zehn Welten. Ein echter Held!',`Fantastisch! Du hast ${score} Sterne gesammelt und noch ${lives} Leben übrig.`,'Noch einmal spielen ↻');}else{mode='leveldone';overlay('WELT GESCHAFFT!',`Hallo, ${themes[level+1].name}!`,`Großartig! ${score} Sterne sind schon in deiner Tasche. Das nächste Abenteuer wartet.`,'Nächste Welt · Enter ➜',`${lives} Leben reisen mit dir weiter · Mit Enter bestätigen`);}}
 }
 function round(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();}
@@ -450,6 +540,66 @@ function drawDeath(){
  }
  ctx.restore();
 }
+function drawDragon(dragon){
+ if(!dragon.active)return;
+ const {x,y,w,h,face,shotTimer,hitTimer}=dragon;
+ // A cloud curtain marks the arena boundary without hiding the player.
+ round(dragon.gate-9,G-128,9,128,4,'#7560a7');
+ for(let i=0;i<5;i++)ellipse(dragon.gate-14,G-16-i*24,12,13,'#f2e4ff');
+ star(dragon.gate-6,G-131,13,'#fff2aa');
+
+ ctx.save();
+ ctx.translate(x+w/2,y);
+ ctx.scale(-face,1);
+ const body=hitTimer>0?'#dabafa':'#9d80d6';
+ ellipse(4,h,56,6,'#51447724');
+ // Tail and soft, scalloped wings.
+ ctx.strokeStyle='#8365bd';
+ ctx.lineWidth=12;
+ ctx.lineCap='round';
+ ctx.beginPath();
+ ctx.moveTo(21,55);
+ ctx.quadraticCurveTo(62,67,66,40);
+ ctx.stroke();
+ star(66,37,10,'#ffdf92');
+ ellipse(25,26,19,23,'#7660ac');
+ ellipse(30,18,12,16,'#bfb0ee');
+ ellipse(39,25,10,15,'#a990e0');
+ ellipse(13,48,28,23,body);
+ ellipse(6,54,18,15,'#ffdfa6');
+ round(-19,61,24,11,5,'#8264bd');
+ round(13,61,24,11,5,'#8264bd');
+
+ // Rounded horns, a bright eye and a smile make the dragon approachable.
+ ellipse(-5,9,6,10,'#ffe6a8');
+ ellipse(9,14,5,9,'#ffe6a8');
+ ellipse(-17,25,24,24,body);
+ ellipse(-28,39,14,12,'#d8bef3');
+ ellipse(-24,24,9,11,'#fffef7');
+ ellipse(-27,25,4,6,'#3c305a');
+ ellipse(-28,22,1.5,2,'#fff');
+ ellipse(-12,35,5,3,'#f6aacb');
+ ellipse(-37,35,2.5,2,'#73599e');
+ if(shotTimer<=.7){
+  ellipse(-43,39,8,8,'#f18757');
+  ellipse(-44,39,4,5,'#fff0a1');
+ }else{
+  ctx.strokeStyle='#604985';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(-39,42);
+  ctx.quadraticCurveTo(-30,48,-24,41);
+  ctx.stroke();
+ }
+ ctx.restore();
+
+ for(const f of dragon.fireballs){
+  ellipse(f.x-f.vx/38,f.y,f.r+3,f.r*.65,'#ffbd6577');
+  ellipse(f.x,f.y,f.r,f.r,'#e96b43');
+  ellipse(f.x,f.y,f.r*.64,f.r*.64,'#ffad55');
+  ellipse(f.x,f.y,f.r*.32,f.r*.39,'#fff1a0');
+ }
+}
 function draw(){const t=themes[level];ctx.fillStyle=t.sky;ctx.fillRect(0,0,W,H);
  if(level===4)for(let i=0;i<38;i++)star((i*137+31)%W,20+(i*73)%220,2+(i%3),'#fff4c7');
  if(!t.kind||t.kind==='heaven')for(let i=-1;i<9;i++){let x=i*250-camera*.25;ellipse(x,430,190,140+(i%3)*25,t.hill);ellipse(x+100,455,140,115,t.grass+'70');}
@@ -478,7 +628,10 @@ function draw(){const t=themes[level];ctx.fillStyle=t.sky;ctx.fillRect(0,0,W,H);
  for(const s of world.stars)if(!s.taken){const sy=s.y+Math.sin(time*3+s.x)*3;ellipse(s.x,sy,15,15,'#fff4b33d');star(s.x,sy,11,'#f4bd4e');}
  for(const p of world.powerups)if(!p.taken){const type=powerTypes[p.type],y=p.y+Math.sin(time*3+p.x)*2;ellipse(p.x,y,21,21,'#ffffff65');ellipse(p.x,y,16,16,type.color);ctx.fillStyle='#fff';ctx.font='bold 22px sans-serif';ctx.textAlign='center';ctx.fillText(type.icon,p.x,y+8);ctx.textAlign='left';}
  for(const e of world.enemies)if(e.alive){ellipse(e.x+17,e.y+30,20,4,'#00000012');round(e.x,e.y+6,34,23,10,level===4?'#bc9ee2':'#e98d80');ellipse(e.x+17,e.y+7,20,12,level===4?'#a782d0':'#de7f73');ellipse(e.x+9,e.y+4,4,3,'#ffe8c4');ellipse(e.x+24,e.y+8,3,3,'#ffe8c4');ellipse(e.x+11,e.y+18,3,4,'#fff');ellipse(e.x+23,e.y+18,3,4,'#fff');ellipse(e.x+11+e.dir,e.y+19,1.5,2.5,'#39443a');ellipse(e.x+23+e.dir,e.y+19,1.5,2.5,'#39443a');round(e.x+2,e.y+28,10,4,2,'#725d58');round(e.x+23,e.y+28,10,4,2,'#725d58');}
+ if(world.dragon)drawDragon(world.dragon);
+ if(!world.dragon?.health){
  round(world.flag,240,6,200,3,'#f9fcdf');ctx.fillStyle=t.accent;ctx.beginPath();ctx.moveTo(world.flag+6,244);ctx.lineTo(world.flag+80,266);ctx.lineTo(world.flag+6,290);ctx.fill();star(world.flag+30,264,9,'#fffef0');ellipse(world.flag+3,237,7,7,'#ffe5a0');
+ }
  if(shield){ellipse(player.x+15,player.y+21,26,30,'#73d6ee55');ctx.strokeStyle='#baf6ff';ctx.lineWidth=2;ctx.stroke();}
  if(jumpBoost>0){star(player.x-7,player.y+10,6,'#c4a2f1');star(player.x+37,player.y+30,5,'#c4a2f1');}
  if(deathAnimation)drawDeath();

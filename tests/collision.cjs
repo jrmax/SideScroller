@@ -141,10 +141,98 @@ for(let n=0;n<themes.length;n++){
  draw(); // Exercise all theme drawing paths with a Canvas API stub.
  player.x=world.flag;player.y=G-player.h;player.vy=0;
  update(1/120);
- assert.equal(mode,n===themes.length-1?'won':'leveldone','completion in world '+(n+1));
+ assert.equal(mode,n===themes.length-1?'playing':'leveldone','completion in world '+(n+1));
  if(n<themes.length-1){handleKeyDown({code:'Enter',repeat:false,preventDefault(){}});assert.equal(level,n+1);assert.equal(mode,'playing');}
 }
-console.log('All ten worlds: generation, drawing, patrols, Enter transitions and finale passed.');
+console.log('All ten worlds: generation, drawing, patrols and Enter transitions passed.');
+
+assert.ok(themes.slice(0,-1).every((_,i)=>!makeLevel(i).dragon),'only world 10 has a boss');
+const dragon=world.dragon;
+const dragonHud=document.querySelector('#dragon-hud');
+const dragonHealth=document.querySelector('#dragon-health');
+const tick=()=>update(1/120);
+assert.equal(dragon.active,true,'flag cannot bypass the fight');
+assert.equal(dragonHealth.value,3);
+assert.equal(dragonHud.hidden,false);
+assert.ok(world.obstacles.every(o=>o.x+o.w<dragon.gate),'arena starts after the ending geometry');
+assert.ok(world.platforms.every(p=>p.x+p.w<dragon.gate),'return footholds stay outside the arena');
+assert.ok(world.holes.every(h=>h.x+h.w<dragon.gate),'arena is on solid ground');
+
+player.x=dragon.gate;keys.add('ArrowLeft');tick();
+assert.equal(player.x,dragon.gate,'left input cannot leave the arena');
+keys.clear();
+player.x=world.flag-player.w-1;keys.add('ArrowRight');tick();
+assert.equal(player.x,world.flag-player.w,'right input is stopped before the flag');
+keys.clear();
+player.x=dragon.gate+24;
+dragon.shotTimer=.001;dragon.face=-1;tick();
+assert.equal(dragon.fireballs.length,1);
+const shot=dragon.fireballs[0];
+const firedX=shot.x;
+draw();
+pause();update(.5);
+assert.equal(shot.x,firedX,'pause freezes fireballs');
+startAction();tick();
+assert.ok(shot.x<firedX,'fireballs travel in the announced direction');
+player.x=shot.x-15;player.y=G-player.h;player.vy=0;
+shield=true;invulnerable=0;tick();
+assert.equal(shield,false,'shield absorbs a fireball');
+assert.equal(lives,5);
+
+function stompDragon(){
+ player.x=dragon.x+(dragon.face<0?9:dragon.w-43);
+ player.y=dragon.y+4-player.h-1;
+ player.vy=170;
+ tick();
+}
+dragon.shotTimer=.5;
+stompDragon();
+assert.equal(dragon.health,2);
+assert.equal(dragonHealth.value,2);
+assert.ok(player.vy<0,'stomp bounces the player');
+stompDragon();
+assert.equal(dragon.health,2,'quick repeat contact does not double-count');
+invulnerable=0;player.y=G-player.h;player.vy=0;
+player.x=dragon.gate+24;
+dragon.fireballs.push({x:player.x+15,y:player.y+20,r:12,vx:0});
+tick();
+assert.equal(mode,'dying');
+assert.equal(lives,4,'unshielded fireball takes one life');
+for(let i=0;i<125;i++)tick();
+assert.equal(mode,'playing');
+assert.equal(player.x,dragon.gate+24,'respawn stays in the arena');
+assert.equal(dragon.health,2,'respawn preserves boss damage');
+assert.equal(dragon.fireballs.length,0,'respawn clears old fireballs');
+
+for(let remaining=1;remaining>=0;remaining--){
+ for(let i=0;i<90;i++)tick();
+ dragon.shotTimer=.5;
+ stompDragon();
+ assert.equal(dragon.health,remaining);
+}
+assert.equal(dragonHud.hidden,true);
+assert.equal(dragon.active,false);
+assert.equal(dragon.fireballs.length,0);
+player.x=world.flag;tick();
+assert.equal(mode,'won','defeating the dragon unlocks the finish');
+startAction();
+assert.equal(world.dragon,null);
+assert.equal(dragonHud.hidden,true,'replay clears the boss HUD');
+level=themes.length-1;loadLevel();mode='playing';invulnerable=0;
+const jumpTarget=world.dragon;
+player.x=jumpTarget.x-105;player.y=G-player.h;player.grounded=true;
+queueJump();
+for(let i=0;i<300&&jumpTarget.health>0;i++){
+ const headCenter=jumpTarget.x+(jumpTarget.face<0?26:jumpTarget.w-26);
+ const dx=headCenter-player.x-player.w/2;
+ keys.clear();
+ if(Math.abs(dx)>8)keys.add(dx<0?'ArrowLeft':'ArrowRight');
+ tick();
+}
+assert.equal(jumpTarget.health,0,'normal jump and steered bounces can beat the dragon without a boost');
+assert.equal(lives,5,'a clean fight costs no lives');
+keys.clear();
+console.log('Dragon arena, fireballs, stomp damage, respawn and final victory passed.');
 let previousCount=0;
 for(let n=0;n<themes.length;n++){
  const generated=makeLevel(n);

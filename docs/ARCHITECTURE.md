@@ -47,7 +47,7 @@ No backend, bundler, package manifest, asset pipeline, or runtime JavaScript dep
 {
   length, flag,
   holes, platforms, enemies, stars, spikes,
-  obstacles, jumpRoutes, powerups
+  obstacles, jumpRoutes, powerups, dragon
 }
 ```
 
@@ -60,6 +60,7 @@ No backend, bundler, package manifest, asset pipeline, or runtime JavaScript dep
 | `stars` | `{x, y, taken}` collectible centers. |
 | `spikes` | `{x, y, w, h}` envelope for three animated triangles, not a rectangular damage hitbox. |
 | `powerups` | `{type, x, y, taken}` centers; types: `shield`, `jump`, `life`. |
+| `dragon` | Final-world boss state, including arena gate, patrol bounds, health, shot timer, and live fireballs. Other worlds use `null`. |
 | `jumpRoutes` | Metadata from `makeEnding()`: `{kind, pieces, surfaces, recoveries}`. Tests use it to reason about return routes. |
 
 The base layout uses `5 + n` repeated segments at stride 520. World 1 has zero solid obstacles; later worlds have `n + 2` basic obstacle objects, plus separate advanced route pieces. Basic stacks contain up to three layers, with a maximum current height of 90. These are implementation values, not independent product requirements.
@@ -108,6 +109,8 @@ Use shared geometry:
 - General fall loss occurs below `H + 80`; underworld holes also lose a life when the player's feet cross the visible lava surface at `H - 27`. Shield protection is bypassed for these losses.
 
 The current checkpoint is a safe grounded location beyond X=1750, set once per level. It excludes nearby spikes and solid obstacles; do not respawn inside a route support or a hole.
+
+The world 10 arena starts on solid ground after Wolkenkrone and its recovery platforms. Crossing the entrance activates the dragon, clamps movement between the gate and the flag, centers the camera on the arena, and sets the respawn point inside. Normal jumps can reach the head. Stomps bounce the player and remove one of three health points, with a short cooldown. The dragon stops to aim for 0.7 seconds before firing horizontally. Fireball collision uses the visible circular core and the inset player body. Respawns retain boss health and clear shots. The final flag appears once the dragon is defeated.
 
 ## Input, layout, and browser behavior
 

@@ -30,7 +30,7 @@ Current requirements below take precedence over the historical alternatives at t
 | --- | --- |
 | R11 | Each new game starts with five lives. Life pickups can raise the total above five; **there is no five-life cap**. The HUD must remain usable with larger counts. |
 | R12 | On life loss, show a short child-friendly animation before respawning or showing game over. Current effect: a gentle hop/fade and golden stars. Deduct one life only, suspend gameplay damage during the animation, and support pausing/resuming it. |
-| R13 | Collectible power-ups: a shield absorbing one enemy/spike hit, a 15-second higher-jump boost, and an extra life. Shield protection does not prevent a fall or lava loss. |
+| R13 | Collectible power-ups: a shield absorbing one enemy, fireball, or spike hit, a 15-second higher-jump boost, and an extra life. Shield protection does not prevent a fall or lava loss. |
 | R14 | Power-up items in the world show **only their symbol**, with no floating title. Explanatory text in the guide, active-effect HUD, and temporary pickup messages remains allowed. |
 | R15 | Preserve stars, enemies that can be defeated by landing on top of them, checkpoints, and temporary respawn protection. Lives, score, and active powers carry across world transitions; starting over resets the run. |
 | R16 | Mandatory jumps must be possible **without** collecting a temporary jump boost. A boost can help, but cannot be a prerequisite for completing or escaping a section. |
@@ -49,6 +49,7 @@ Current requirements below take precedence over the historical alternatives at t
 | R24 | Avoid false life loss: nearby enemies, empty spike corners, and a player still supported by solid ground at a pit edge must not count as hits/falls. Landing on an enemy from above should reliably count as a stomp, including slow downward contact. |
 | R25 | Spikes must be visible and contrast with their surroundings, while using theme-appropriate colors. No exclamation mark above them. Animate the **two outer thorns together** up/down and the **middle thorn in opposite phase**. The collision shape must follow the animated tips. |
 | R26 | Frostfunkeln alone has gentle ice-like acceleration, coasting after release, and braking before reversing direction. Retain controllable jumps and automatic running. |
+| R27 | In Himmelsreich, a large, child-friendly cloud dragon guards the final flag. Three head stomps defeat it, with no jump boost required. The dragon visibly prepares and shoots dodgeable fireballs. Show its health at the top of the game, prevent leaving the arena while the fight is active, and respawn inside it with damage to the dragon preserved. |
 
 ## World design reference
 
