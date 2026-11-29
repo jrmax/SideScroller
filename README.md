@@ -98,6 +98,9 @@ With GitHub Free, use a public repository. See the [GitHub Pages setup guide](ht
 ├── game.js             # Game loop, physics, levels, drawing, and sound
 ├── tests/
 │   └── collision.cjs   # Automated gameplay regression checks
+├── docs/               # Requirements, architecture, and verification guide
+├── AGENTS.md           # Entry point for AI agents and contributors
+├── LICENSE
 └── README.md
 ```
 
@@ -113,6 +116,16 @@ node tests/collision.cjs
 ```
 
 The regression checks cover collisions, lives and power-ups, level transitions, ice movement, animated spike hitboxes, obstacle jumps, and return routes. They use a simulated DOM and canvas, so also open the game in a browser to review its appearance and play feel.
+
+## Continuing development
+
+Start with [AGENTS.md](AGENTS.md) for the contributor workflow and important gameplay invariants. The development reference includes:
+
+- [Product requirements and decision history](docs/REQUIREMENTS.md): consolidated requirements, world design, sketch descriptions, and superseded behavior.
+- [Architecture](docs/ARCHITECTURE.md): state transitions, level generation, physics, collision geometry, input, and rendering.
+- [Testing and regression guide](docs/TESTING.md): automated coverage, browser acceptance scenarios, and known verification limits.
+
+These documents capture the project's design context so future contributors, including AI coding agents, can work without the original development conversation.
 
 ## License
 
